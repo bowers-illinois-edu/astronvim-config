@@ -20,7 +20,7 @@ return {
       -- null_ls.builtins.formatting.stylua,
       -- null_ls.builtins.formatting.prettier,
     })
-    table.insert(opts.sources, null_ls.builtins.diagnostics.write_good)
+    -- table.insert(opts.sources, null_ls.builtins.diagnostics.write_good)
     return opts
   end,
 }

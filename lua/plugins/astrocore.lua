@@ -82,6 +82,13 @@ return {
         --
         -- Disables the 'c' keybinding in normal mode
         ["c"] = false,
+
+        -- Disable AstroNvim's bare-key '\' -> :split mapping. We use '\' as
+        -- localleader (see lazy_setup.lua) for R.nvim chunk bindings like
+        -- \cc (send chunk) and \cd (send chunk and advance). Leaving the
+        -- bare-'\' mapping in place causes a horizontal split to fire
+        -- whenever the leader-chord times out. Use <C-w>s for splits.
+        ["\\"] = false,
       },
     },
   },

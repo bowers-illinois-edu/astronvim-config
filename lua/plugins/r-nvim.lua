@@ -20,12 +20,27 @@ return {
       -- assignment_keymap = "",
       -- active_window_warn = false,
       pdfviewer = "",
-      parenblock = true,
+      parenblock = false,
     },
     config = function(_, opts)
       vim.g.rout_follow_colorscheme = true
       require("r").setup(opts)
       require("r.pdf.generic").open = vim.ui.open
+
+      -- Override R.nvim's \d (send line + move) after its buffer-local maps are set.
+      -- R.nvim's default double-advances (line+1 then skip blanks), so we replace
+      -- it with send-line-stay + plain j.
+      vim.api.nvim_create_autocmd("FileType", {
+        pattern = { "r", "rmd", "quarto", "rnoweb" },
+        callback = function()
+          -- vim.schedule ensures this runs after R.nvim's maps.create()
+          vim.schedule(function()
+            vim.api.nvim_buf_set_keymap(0, "n", "<LocalLeader>d",
+              "<Cmd>lua require('r.send').line('stay')<CR>j",
+              { silent = true, desc = "Send line to R, move down one line" })
+          end)
+        end,
+      })
     end,
   },
   {
