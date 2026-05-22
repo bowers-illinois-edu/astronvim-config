@@ -66,7 +66,7 @@ default chunk-send bindings (`\cc` stay, `\cd` advance).
 
 | File | State | Why |
 |------|-------|-----|
-| `lua/plugins/r-nvim.lua` | Modified (uncommitted) | Replaced the old three-guard `vim.lsp.start` / `start_client` / `buf_attach_client` block and the `LspAttach` detach autocmd with the surgical patch described above. Comments in the file capture the rationale. |
+| `lua/plugins/r-nvim.lua` | Committed (`77dc892`, then refactored in `06d4351`) | Replaced the old three-guard `vim.lsp.start` / `start_client` / `buf_attach_client` block and the `LspAttach` detach autocmd with the surgical patch described above. Comments in the file capture the rationale. Follow-up commit `06d4351` bundled all three workaround pieces inside one `if v.major > 0 or v.minor >= 12 then ... end` block (gated on nvim 0.12+ where the bug exists; dormant on 0.10/0.11). Setup runs before the conditional. |
 | `~/.claude/projects/-Users-jwbowers--config-nvim/memory/r_repl_workflow.md` | Created earlier in session | Project memory recording that R.nvim is still active (LSP-only disabled), and vim-slime is an additive parallel send path. Predates the final patch, so the description of the workaround is stale; the file's comments are now the source of truth. Worth updating in a future session. |
 | `~/.claude/projects/-Users-jwbowers--config-nvim/memory/MEMORY.md` | Created earlier in session | One-line index pointing at `r_repl_workflow.md`. |
 | `HANDOFF.md` | Rewritten (this file) | Old handoff was from a different session (initial GitHub repo setup). |
@@ -85,7 +85,9 @@ start showed `?? HANDOFF.md` and `?? lua/plugins/vim-slime.lua` plus
 - No `_changetracking.lua` crash because `didChange` never fires for
   `r_ls`.
 
-User confirmed it works.
+User confirmed it works. Patch is now gated on nvim 0.12+ (commit
+`06d4351`), so 0.10/0.11 boxes see upstream R.nvim LSP behavior
+unchanged.
 
 ## What remains / open questions
 
@@ -96,9 +98,9 @@ User confirmed it works.
    patch is small and self-contained.
 
 2. **nvim upstream fix for `_changetracking.lua` (issue 37814).** When
-   that ships, the entire workaround can be deleted: the
-   `vim.lsp.start` wrapper, the `attach_to_buffer` stub, and the
-   `send_msg` override. Watch nvim 0.12.3+ release notes.
+   that ships, delete the single `if v.major > 0 or v.minor >= 12 then
+   ... end` block in `lua/plugins/r-nvim.lua`. Watch nvim 0.12.3+
+   release notes.
 
 3. **Update `r_repl_workflow.md` memory file.** Its current body
    describes an earlier exploration step ("R.nvim still active, vim-slime
