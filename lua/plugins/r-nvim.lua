@@ -23,20 +23,28 @@ return {
       parenblock = false,
     },
     config = function(_, opts)
-      -- Prevent the rnvimserver LSP client from attaching to any buffer.
-      -- nvim 0.12.x's _changetracking.lua crashes on didChange because
-      -- rnvimserver doesn't complete the LSP initialize handshake
-      -- (no serverInfo.version, no buf_state). The fix has to thread
-      -- a needle: the LSP client object must exist (rnvimserver calls
-      -- back into nvim via client/exeRnvimCmd to drive build_cache_files,
-      -- which advances vim.g.R_Nvim_status from 2 to 3 and unblocks \rf),
-      -- but no buffer may be attached (since didChange is what crashes).
+      vim.g.rout_follow_colorscheme = true
+      require("r").setup(opts)
+      require("r.pdf.generic").open = vim.ui.open
+
+      -- nvim 0.12.x has a _changetracking.lua crash on didChange when
+      -- a client attaches without completing the LSP initialize
+      -- handshake. rnvimserver does exactly that, so any buffer
+      -- attached as r_ls crashes the editor on the first edit.
+      -- (nvim issue 37814.) The workaround keeps the r_ls client
+      -- alive --- rnvimserver also drives R session startup via
+      -- client/exeRnvimCmd, advancing vim.g.R_Nvim_status from 2 to 3
+      -- and unblocking \rf --- but stops any buffer from being attached.
       --
-      -- nvim 0.12 supports opts.attach = false on vim.lsp.start, which
-      -- starts the client without grabbing the current buffer. We inject
-      -- that flag for the r_ls client only. We also stub out R.nvim's
-      -- own attach_to_buffer so its deferred attach_list stays empty.
-      do
+      -- Only apply on nvim 0.12+ where the bug exists. On older
+      -- versions, leave R.nvim's LSP behavior untouched: the wrapper
+      -- would otherwise pass opts.attach = false (a no-op pre-0.10)
+      -- and we would lose r_ls completion for no reason.
+      --
+      -- Delete this whole block once nvim ships the upstream fix
+      -- and downgrade-supporting versions are no longer in use.
+      local v = vim.version()
+      if v.major > 0 or v.minor >= 12 then
         local orig_start = vim.lsp.start
         vim.lsp.start = function(cfg, lsp_opts, ...)
           if type(cfg) == "table" and cfg.name == "r_ls" then
@@ -46,24 +54,20 @@ return {
           end
           return orig_start(cfg, lsp_opts, ...)
         end
-      end
 
-      vim.g.rout_follow_colorscheme = true
-      require("r").setup(opts)
-      require("r.pdf.generic").open = vim.ui.open
+        -- Stop R.nvim from queueing buffer attaches. attach_to_all,
+        -- called at the end of r.lsp.start, then finds nothing to do.
+        local rlsp = require "r.lsp"
+        rlsp.attach_to_buffer = function() end
 
-      -- With no buffer attached to r_ls, R.nvim's send_msg breaks: it
-      -- calls vim.lsp.buf_notify(buf, ...), which iterates clients
-      -- attached to buf and returns false when none are. The notify
-      -- itself doesn't need a buffer though --- Client:notify sends
-      -- straight over the rpc channel. We replace send_msg to grab the
-      -- r_ls client by name and call notify on it directly.
-      local rlsp = require "r.lsp"
-      rlsp.attach_to_buffer = function() end
-      rlsp.send_msg = function(params)
-        local clients = vim.lsp.get_clients { name = "r_ls" }
-        if #clients == 0 then return end
-        clients[1]:notify("exeRnvimCmd", params)
+        -- send_msg uses vim.lsp.buf_notify(buf, ...) which iterates
+        -- clients attached to buf and returns false when none are.
+        -- Client:notify does not need a buffer, so route around it.
+        rlsp.send_msg = function(params)
+          local clients = vim.lsp.get_clients { name = "r_ls" }
+          if #clients == 0 then return end
+          clients[1]:notify("exeRnvimCmd", params)
+        end
       end
 
       -- Override R.nvim's \d (send line + move) after its buffer-local maps are set.
