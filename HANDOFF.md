@@ -18,10 +18,10 @@ file, each with a comment giving its reason. Esc in the console now goes
 to radian, so Ctrl-\ Ctrl-n leaves terminal mode and Ctrl-h or Ctrl-k
 moves back to the file. The decisions, the tests that were run, and the
 open questions are in `~/repos/computing-workflow/HANDOFF.md` (section
-dated 2026-12-12), and the keys are in
+dated 2026-12-12). The keys for leaving the console are in
 `~/repos/computing-workflow/docs/r-in-neovim.md`. The uncommitted changes
 to `lua/plugins/astrocore.lua` and `lua/plugins/treesitter.lua` are
-Jake's and predate that session.
+Jake's and predate the 2026-12-12 session.
 
 ## Session summary (earlier)
 
