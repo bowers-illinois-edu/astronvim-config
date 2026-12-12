@@ -1,3 +1,47 @@
+-- Run R.nvim's console in radian only on machines where radian is
+-- installed (for now, only the laptop). Everywhere else R.nvim keeps its
+-- defaults: plain R, Esc leaves the console, and the console is colored.
+local has_radian = vim.fn.executable "radian" == 1
+
+local radian_opts = {
+  -- radian's vi editing mode is switched on in ~/.config/radian/profile.
+  -- Its prompt shows [ins] or [nav].
+  R_app = "radian",
+  -- R.nvim builds and installs nvimcom with `R CMD build` and
+  -- `R CMD INSTALL`. radian is only a console, so keep plain R here.
+  R_cmd = "R",
+  -- Wrap each sent line in the terminal's pasted-text markers.
+  -- radian then inserts the line as text even when an Esc has left
+  -- the console in [nav] mode; without the markers, a line sent
+  -- after an Esc on an empty prompt was dropped with no error.
+  bracketed_paste = true,
+  -- Let Esc reach radian's vi mode instead of switching Neovim to
+  -- Normal mode. Leave the console with <C-\><C-n> or <C-h>/<C-l>.
+  esc_term = false,
+  -- R.nvim turns off its coloring of the console (hl_term) whenever
+  -- R_app is radian, so turn it back on once R has started. The
+  -- prompt pattern lets the coloring recognize radian's input lines,
+  -- which start with "[ins] r$>" or "[nav] r$>", and still recognize
+  -- the ">" lines of .Rout files, which use the same coloring.
+  -- highlight_term() is not documented R.nvim API; if an R.nvim
+  -- update breaks it, delete this hook and R_prompt_str.
+  R_prompt_str = [[\(\[\(ins\|nav\)\] r\$>\|>\)]],
+  hook = {
+    after_R_start = function() require("r.term.builtin").highlight_term() end,
+  },
+}
+
+local base_opts = {
+  -- Create a table with the options to be passed to setup()
+  -- R_hl_term = 0,
+  -- R_args = {},
+  -- R_args = { "--quiet", "--no-save" },
+  -- assignment_keymap = "",
+  -- active_window_warn = false,
+  pdfviewer = "",
+  parenblock = false,
+}
+
 return {
   {
     "R-nvim/R.nvim",
@@ -8,20 +52,7 @@ return {
     -- to time. For now we recommend pinning to the latest minor version
     -- like so:
     -- version = "~0.1.0",
-    opts = {
-      -- Create a table with the options to be passed to setup()
-      -- R_app = "radian",
-      -- R_app = "R",
-      -- R_cmd = "R",
-      -- R_hl_term = 0,
-      -- for radian bracketed_paste = true,
-      -- R_args = {},
-      -- R_args = { "--quiet", "--no-save" },
-      -- assignment_keymap = "",
-      -- active_window_warn = false,
-      pdfviewer = "",
-      parenblock = false,
-    },
+    opts = has_radian and vim.tbl_extend("force", base_opts, radian_opts) or base_opts,
     config = function(_, opts)
       vim.g.rout_follow_colorscheme = true
       require("r").setup(opts)

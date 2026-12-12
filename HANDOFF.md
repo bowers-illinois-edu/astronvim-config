@@ -1,6 +1,29 @@
+---
+next: Work in a .qmd file with the radian console and tell Claude what goes wrong, if anything
+kind: code
+milestone: radian console in daily use on the laptop
+sessions_to_milestone: 1
+waiting_for:
+---
+
 # HANDOFF.md
 
-## Session summary
+## 2026-12-12: R console in radian
+
+On machines where a program named `radian` is on the PATH (today only the
+laptop), `lua/plugins/r-nvim.lua` now runs R.nvim's console in radian,
+which gives the console a vi editing mode. Elsewhere R.nvim keeps its
+defaults. The settings are in the `radian_opts` table at the top of the
+file, each with a comment giving its reason. Esc in the console now goes
+to radian, so Ctrl-\ Ctrl-n leaves terminal mode and Ctrl-h or Ctrl-k
+moves back to the file. The decisions, the tests that were run, and the
+open questions are in `~/repos/computing-workflow/HANDOFF.md` (section
+dated 2026-12-12), and the keys are in
+`~/repos/computing-workflow/docs/r-in-neovim.md`. The uncommitted changes
+to `lua/plugins/astrocore.lua` and `lua/plugins/treesitter.lua` are
+Jake's and predate that session.
+
+## Session summary (earlier)
 
 Fixed `\rf` in `.qmd` / `.rmd` buffers under nvim 0.12.2. The R.nvim LSP
 (`r_ls` / `rnvimserver`) crashes nvim's `_changetracking.lua:352`
@@ -19,7 +42,7 @@ default chunk-send bindings (`\cc` stay, `\cd` advance).
 1. **Keep R.nvim, do not fork.** The bug is in nvim 0.12.x's
    `_changetracking.lua`, not R.nvim. R.nvim has worked on 0.11.x and
    will work again when nvim ships the upstream fix. A monkey-patch we
-   delete in one commit is cheaper than a fork to maintain. User has a
+   delete in one commit takes less work than keeping a fork current. User has a
    local clone at `~/src/R.nvim` and offered to fork; we agreed to defer
    unless upstream stays broken for a long time.
 
@@ -67,7 +90,7 @@ default chunk-send bindings (`\cc` stay, `\cd` advance).
 | File | State | Why |
 |------|-------|-----|
 | `lua/plugins/r-nvim.lua` | Committed (`77dc892`, then refactored in `06d4351`) | Replaced the old three-guard `vim.lsp.start` / `start_client` / `buf_attach_client` block and the `LspAttach` detach autocmd with the surgical patch described above. Comments in the file capture the rationale. Follow-up commit `06d4351` bundled all three workaround pieces inside one `if v.major > 0 or v.minor >= 12 then ... end` block (gated on nvim 0.12+ where the bug exists; dormant on 0.10/0.11). Setup runs before the conditional. |
-| `~/.claude/projects/-Users-jwbowers--config-nvim/memory/r_repl_workflow.md` | Created earlier in session | Project memory recording that R.nvim is still active (LSP-only disabled), and vim-slime is an additive parallel send path. Predates the final patch, so the description of the workaround is stale; the file's comments are now the source of truth. Worth updating in a future session. |
+| `~/.claude/projects/-Users-jwbowers--config-nvim/memory/r_repl_workflow.md` | Created earlier in session | Project memory recording that R.nvim is still active (LSP-only disabled), and vim-slime is an additive parallel send path. Predates the final patch, so the description of the workaround is stale; the file's comments are now the source of truth. A future session should update it. |
 | `~/.claude/projects/-Users-jwbowers--config-nvim/memory/MEMORY.md` | Created earlier in session | One-line index pointing at `r_repl_workflow.md`. |
 | `HANDOFF.md` | Rewritten (this file) | Old handoff was from a different session (initial GitHub repo setup). |
 
@@ -91,10 +114,10 @@ unchanged.
 
 ## What remains / open questions
 
-1. **Upstream R.nvim PR.** Worth filing a small PR adding a config
+1. **Upstream R.nvim PR.** A small PR could add a config
    option like `disable_lsp = true` (or `lsp_attach = false`) so we can
    configure this instead of monkey-patching three R.nvim internals.
-   Until then, this patch lives in the user's config. Not urgent --- the
+   Until then, this patch stays in the user's config. Not urgent --- the
    patch is small and self-contained.
 
 2. **nvim upstream fix for `_changetracking.lua` (issue 37814).** When
